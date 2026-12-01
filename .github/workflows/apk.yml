@@ -1,0 +1,52 @@
+name: APK
+
+# Her gönderimde telefon ve TV uygulamasını derler; APK'lar işlemin "Artifacts" kısmından indirilir.
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  derle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Dublaj Mı Bu? dosyalarını aç (ci/paket.b64)
+        run: |
+          if [ -f ci/paket.b64 ]; then base64 -d ci/paket.b64 | tar xz; fi
+          grep -q "':tv'" android/settings.gradle || sed -i "s/include ':app'/include ':app', ':tv'/" android/settings.gradle
+          cat android/settings.gradle
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Android NDK ve CMake
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --install "ndk;26.1.10909125" "cmake;3.22.1" > /dev/null
+
+      - name: Sabit imza (güncellemeler eskisinin üstüne kurulsun)
+        run: |
+          mkdir -p ~/.android
+          cp ci/debug.keystore ~/.android/debug.keystore
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Derle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :tv:assembleDebug :app:assembleFdroidDebug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DublajMiBu-TV
+          path: android/tv/build/outputs/apk/debug/*.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DublajMiBu-Telefon
+          path: android/app/build/outputs/apk/fdroid/debug/*.apk
