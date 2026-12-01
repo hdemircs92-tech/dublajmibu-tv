@@ -66,6 +66,10 @@ jobs:
           mkdir -p cikti
           cp android/tv/build/outputs/apk/debug/*.apk cikti/DublajMiBu-TV.apk
           cp android/app/build/outputs/apk/fdroid/debug/*.apk cikti/DublajMiBu-Telefon.apk
+          TV=$(grep -oP 'versionCode \K[0-9]+' android/tv/build.gradle | head -1)
+          TEL=$(grep -oP 'versionCode \K[0-9]+' android/app/build.gradle | head -1)
+          echo "{\"tv\": $TV, \"telefon\": $TEL}" > cikti/surum.json
+          cat cikti/surum.json
       - uses: softprops/action-gh-release@v2
         if: github.ref == 'refs/heads/main'
         with:
@@ -76,3 +80,4 @@ jobs:
           files: |
             cikti/DublajMiBu-TV.apk
             cikti/DublajMiBu-Telefon.apk
+            cikti/surum.json
